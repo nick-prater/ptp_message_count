@@ -96,6 +96,7 @@ type ptpAnnounce struct {
 	p2                  uint8
 	grandmasterIdentity []byte
 	stepsRemoved        uint16
+	timeSource          uint8
 }
 
 func main() {
@@ -236,13 +237,14 @@ func main() {
 						if showAnnounceMessages {
 							announce, err := decodeAnnounceMessage(payload)
 							if err == nil {
-								fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d\n",
+								fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d source:%-8s\n",
 									ptpVersion,
 									sourceAddress,
 									announce.grandmasterIdentity,
 									announce.p1,
 									announce.p2,
-									announce.stepsRemoved)
+									announce.stepsRemoved,
+									getPTPTimeSourceName(announce.timeSource))
 							} else {
 								fmt.Println(err)
 							}
@@ -465,11 +467,34 @@ func decodeAnnounceMessage(payload []byte) (ptpAnnounce, error) {
 			p1:                  payload[47],
 			p2:                  payload[52],
 			grandmasterIdentity: payload[53:61],
-			stepsRemoved:        steps},
+			stepsRemoved:        steps,
+			timeSource:          payload[63]},
 		nil
 }
 
-// getPTPMessageTypeName returns the name of a PTP message type
+func getPTPTimeSourceName(timeSource uint8) string {
+	switch timeSource {
+	case 16:
+		return "Atomic"
+	case 32:
+		return "GPS"
+	case 48:
+		return "Radio"
+	case 64:
+		return "PTP"
+	case 80:
+		return "NTP"
+	case 96:
+		return "Hand"
+	case 144:
+		return "Other"
+	case 160:
+		return "Internal"
+	default:
+		return "Unknown"
+	}
+}
+
 func getPTPMessageTypeName(msgType uint8) string {
 	switch msgType {
 	case 0:
