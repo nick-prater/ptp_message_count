@@ -93,6 +93,8 @@ var ptpPorts = []int{
 
 type ptpAnnounce struct {
 	p1                  uint8
+	clockClass          uint8
+	clockAccuracy       uint8
 	p2                  uint8
 	grandmasterIdentity []byte
 	stepsRemoved        uint16
@@ -237,14 +239,15 @@ func main() {
 						if showAnnounceMessages {
 							announce, err := decodeAnnounceMessage(payload)
 							if err == nil {
-								fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d source:%-8s\n",
+								fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d source:%-8s accuracy:%-5s\n",
 									ptpVersion,
 									sourceAddress,
 									announce.grandmasterIdentity,
 									announce.p1,
 									announce.p2,
 									announce.stepsRemoved,
-									getPTPTimeSourceName(announce.timeSource))
+									getPTPTimeSourceName(announce.timeSource),
+									getPTPClockAccuracyName(announce.clockAccuracy))
 							} else {
 								fmt.Println(err)
 							}
@@ -465,11 +468,65 @@ func decodeAnnounceMessage(payload []byte) (ptpAnnounce, error) {
 
 	return ptpAnnounce{
 			p1:                  payload[47],
+			clockClass:          payload[48],
+			clockAccuracy:       payload[49],
 			p2:                  payload[52],
 			grandmasterIdentity: payload[53:61],
 			stepsRemoved:        steps,
 			timeSource:          payload[63]},
 		nil
+}
+
+func getPTPClockAccuracyName(clockAccuracy uint8) string {
+
+	/* There is a mathematical relationship between the encoded
+	 * byte and absolute value (for the standard range)
+	 * accuracy_nanoseconds ≈ 10^((value - 32) / 4) × 25
+	 * but given the limited range, it's quicker and simpler
+	 * to do a lookup
+	 */
+	switch clockAccuracy {
+	case 32:
+		return "25ns"
+	case 33:
+		return "100ns"
+	case 34:
+		return "250ns"
+	case 35:
+		return "1μs"
+	case 36:
+		return "2.5μs"
+	case 37:
+		return "10μs"
+	case 38:
+		return "25μs"
+	case 39:
+		return "100μs"
+	case 40:
+		return "250μs"
+	case 41:
+		return "1ms"
+	case 42:
+		return "2.5ms"
+	case 43:
+		return "10ms"
+	case 44:
+		return "25ms"
+	case 45:
+		return "100ms"
+	case 46:
+		return "250ms"
+	case 47:
+		return "1s"
+	case 48:
+		return "10s"
+	case 49:
+		return ">10s"
+	case 254:
+		return "Unknown"
+	default:
+		return "???"
+	}
 }
 
 func getPTPTimeSourceName(timeSource uint8) string {
