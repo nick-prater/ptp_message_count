@@ -239,7 +239,7 @@ func main() {
 						if showAnnounceMessages {
 							announce, err := decodeAnnounceMessage(payload)
 							if err == nil {
-								fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d source:%-8s accuracy:%-5s\n",
+                                fmt.Printf("PTPv%d announce message from %-15v  GM:%x p1:%-3d p2:%-3d steps:%-2d source:%-8s accuracy:%-5s class:%d\n",
 									ptpVersion,
 									sourceAddress,
 									announce.grandmasterIdentity,
@@ -247,7 +247,8 @@ func main() {
 									announce.p2,
 									announce.stepsRemoved,
 									getPTPTimeSourceName(announce.timeSource),
-									getPTPClockAccuracyName(announce.clockAccuracy))
+									getPTPClockAccuracyName(announce.clockAccuracy),
+                                    announce.clockClass)
 							} else {
 								fmt.Println(err)
 							}
